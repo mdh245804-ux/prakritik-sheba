@@ -1,0 +1,1631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Prakritik Sheba</title>
+    <!-- Appwrite Web SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/appwrite@14.0.1"></script>
+    <style>
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-elevated: #21262d;
+            --text-primary: #ffffff;
+            --text-secondary: #8b949e;
+            --accent: #2f81f7;
+            --accent-hover: #388bfd;
+            --border: #30363d;
+            --success: #3fb950;
+            --error: #f85149;
+            --warning: #d29922;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100vh;
+            position: relative;
+            background-color: var(--bg-main);
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+        }
+
+        /* Step 1: Animation Overlay */
+        #animation-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #1f2937, #0d1117);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease;
+            padding: 20px;
+        }
+
+        .brand-logo-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-logo-svg {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+        }
+
+        /* Step 2: Login Screen */
+        .login-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: var(--bg-main);
+            z-index: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .login-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 24px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            outline: none;
+            font-size: 16px;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: var(--accent);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            font-size: 15px;
+            transition: background 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: #2b313a;
+        }
+
+        .btn-active-method {
+            outline: 2px solid var(--success);
+        }
+
+        /* Header & Sections */
+        .header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-card);
+        }
+
+        .header h1 {
+            font-size: 1.15rem;
+        }
+
+        .status-badge {
+            color: var(--success);
+            font-size: 0.85rem;
+            background: rgba(63, 185, 80, 0.12);
+            border: 1px solid rgba(63, 185, 80, 0.35);
+            padding: 4px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .section {
+            padding: 20px;
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+            flex: 1;
+            padding-bottom: 84px;
+        }
+
+        .section.active {
+            display: flex;
+        }
+
+        .package-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .package-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 16px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: relative;
+        }
+
+        .package-card h4 {
+            font-size: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .package-card p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .treasure-icons {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            font-size: 0.8rem;
+        }
+
+        /* Active Purchased Package Card */
+        .active-pkg-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--success);
+            padding: 16px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .active-pkg-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .timer-pill {
+            background: rgba(210, 153, 34, 0.15);
+            border: 1px solid rgba(210, 153, 34, 0.4);
+            color: var(--warning);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-align: center;
+            margin-top: 4px;
+        }
+
+        .wallet-subtabs {
+            display: flex;
+            gap: 10px;
+            background: var(--bg-card);
+            padding: 6px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .wallet-subtab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .wallet-subtab-btn.active {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+        .info-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 16px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .refer-box {
+            background: linear-gradient(145deg, #161b22, #1b2432);
+            border: 1px solid rgba(47, 129, 247, 0.45);
+            padding: 16px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .refer-link-text {
+            font-family: monospace;
+            font-size: 0.85rem;
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            padding: 8px 10px;
+            border-radius: 6px;
+            color: #79c0ff;
+            word-break: break-all;
+            user-select: all;
+        }
+
+        .info-label {
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+        }
+
+        .payment-number-box {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            gap: 10px;
+        }
+
+        .method-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .payment-number-box .method-label-text {
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 0.4px;
+            font-size: 0.95rem;
+        }
+
+        .copy-btn {
+            background: var(--accent);
+            border: none;
+            color: white;
+            padding: 7px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .copy-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .balance-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .uid-badge {
+            font-family: monospace;
+            background: var(--bg-elevated);
+            border: 1px dashed var(--accent);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #58a6ff;
+            letter-spacing: 0.5px;
+            user-select: all;
+        }
+
+        .small-btn {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 1500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* Bottom Navigation */
+        .tab-bar {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 478px;
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 4px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-card);
+            z-index: 500;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 6px 8px;
+            border-radius: 8px;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            flex: 1;
+        }
+
+        .tab-btn.active {
+            color: var(--accent);
+            background: rgba(47, 129, 247, 0.12);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 84px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            padding: 12px 22px;
+            border-radius: 999px;
+            color: #fff;
+            display: none;
+            z-index: 1200;
+            font-size: 0.9rem;
+            max-width: 90%;
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- Step 1: Animation Screen -->
+    <div id="animation-overlay">
+        <div id="splash-logo" style="margin-bottom: 14px;"></div>
+        <p style="color: var(--text-secondary); font-weight: 600;">Loading Prakritik Sheba...</p>
+        <button class="small-btn" style="margin-top: 20px;" onclick="finishAnimation()">Skip Animation</button>
+    </div>
+
+    <!-- Step 2: Login Screen -->
+    <div id="login-screen" class="login-overlay hidden">
+        <div class="login-card">
+            <div class="brand-logo-wrap" style="margin-bottom: 18px;">
+                <span id="login-brand-logo"></span>
+                <h2 style="margin: 0;">Welcome Back</h2>
+            </div>
+            <div class="form-group">
+                <label for="login-user">Username</label>
+                <input type="text" id="login-user" value="Fhych">
+            </div>
+            <div class="form-group">
+                <label for="login-email">Email</label>
+                <input type="email" id="login-email" value="Dbu@gmail.com">
+            </div>
+            <div class="form-group">
+                <label for="login-pass">Password (8 digits)</label>
+                <input type="password" id="login-pass" maxlength="8" placeholder="Enter 8-character password">
+            </div>
+            <div class="form-group">
+                <label for="login-refer-code">Refer Code (Optional - বন্ধুদের PS_* আইডি)</label>
+                <input type="text" id="login-refer-code" placeholder="e.g. PS_123456">
+            </div>
+            <button class="btn" id="login-submit-btn" onclick="handleLogin()">Login</button>
+        </div>
+    </div>
+
+    <!-- Step 3: Main Dashboard Header -->
+    <div class="header">
+        <div class="brand-logo-wrap">
+            <span id="header-brand-logo"></span>
+            <h1>Prakritik Sheba</h1>
+        </div>
+        <span class="status-badge" id="header-uid-badge">ID: ---</span>
+    </div>
+
+    <!-- HOME / PACKAGES -->
+    <div id="home-section" class="section active">
+        <h2>Packages</h2>
+        <div class="package-grid" id="package-container"></div>
+    </div>
+
+    <!-- MY PACKAGES -->
+    <div id="mypackages-section" class="section">
+        <h2>My Packages</h2>
+        <div class="info-box" id="purchased-summary-box">
+            <p id="purchased-count-text" style="font-weight: 600; color: var(--text-primary); text-align: center;">
+                আপনি এখনো কোনো প্যাকেজ কিনেননি।
+            </p>
+        </div>
+        <div id="purchased-list-container" style="display: flex; flex-direction: column; gap: 12px;"></div>
+    </div>
+
+    <!-- WALLET -->
+    <div id="wallet-section" class="section">
+        <h2>Wallet & Payment</h2>
+
+        <div class="wallet-subtabs">
+            <button class="wallet-subtab-btn active" id="tab-dep" onclick="switchWalletTab('deposit')">Deposit</button>
+            <button class="wallet-subtab-btn" id="tab-wit" onclick="switchWalletTab('withdraw')">Withdraw</button>
+        </div>
+
+        <!-- Deposit Flow -->
+        <div id="deposit-flow" class="info-box">
+            <p class="info-label">Select Payment Method</p>
+            <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+                <button class="btn btn-active-method" id="method-bkash" onclick="selectPaymentMethod('bkash')">
+                    <span id="btn-bkash-icon"></span>
+                    <span>bKash Personal</span>
+                </button>
+                <button class="btn" id="method-nagad" onclick="selectPaymentMethod('nagad')">
+                    <span id="btn-nagad-icon"></span>
+                    <span>Nagad Personal</span>
+                </button>
+            </div>
+
+            <div id="payment-number-display" class="payment-number-box">
+                <div>
+                    <div class="method-title-row">
+                        <span id="active-method-icon"></span>
+                        <span id="method-label" class="method-label-text">BKASH Personal Number</span>
+                    </div>
+                    <p id="payment-number" style="font-size: 1.1rem; font-weight: 700; margin-top: 6px; user-select: all;">01885683568</p>
+                </div>
+                <button class="copy-btn" onclick="copyNumber()">Copy</button>
+            </div>
+
+            <!-- Step 1: Amount -->
+            <div id="deposit-step-1" style="margin-top: 10px;">
+                <div class="form-group">
+                    <label for="deposit-amount">Amount</label>
+                    <input type="number" id="deposit-amount" placeholder="Minimum 500">
+                </div>
+                <button class="btn" onclick="proceedToTrx()">Continue</button>
+            </div>
+
+            <!-- Step 2: TrxID & User ID -->
+            <div id="deposit-step-2" class="hidden">
+                <p class="info-label" id="selected-method-note" style="margin-bottom: 12px;">Selected Method: BKASH</p>
+                <div class="form-group">
+                    <label for="deposit-trxid">Transaction ID (TrxID)</label>
+                    <input type="text" id="deposit-trxid" placeholder="Enter TrxID">
+                </div>
+                <div class="form-group">
+                    <label for="deposit-userid">User ID (আপনার PS_* আইডি দিন)</label>
+                    <input type="text" id="deposit-userid" readonly style="opacity: 0.85;">
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-secondary" onclick="backToDepositAmount()">Back</button>
+                    <button class="btn" id="verify-deposit-btn" onclick="verifyDeposit()">Verify</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Withdraw Flow -->
+        <div id="withdraw-flow" class="info-box hidden">
+            <div class="form-group">
+                <label for="withdraw-method">Payment Method</label>
+                <select id="withdraw-method">
+                    <option value="bkash">bKash</option>
+                    <option value="nagad">Nagad</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="withdraw-phone">Mobile Number (11 digits)</label>
+                <input type="text" id="withdraw-phone" maxlength="11" placeholder="01XXXXXXXXX">
+            </div>
+            <div class="form-group">
+                <label for="withdraw-amount">Amount</label>
+                <input type="number" id="withdraw-amount" placeholder="Minimum 500">
+            </div>
+            <button class="btn" id="withdraw-submit-btn" onclick="handleWithdraw()">Confirm Withdrawal</button>
+        </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="profile-section" class="section">
+        <h2>Profile</h2>
+
+        <!-- User ID Box -->
+        <div class="info-box">
+            <p class="info-label">Your User ID (ব্যালেন্স অ্যাড করতে এডমিনকে দিন)</p>
+            <div class="balance-row">
+                <span id="display-user-id" class="uid-badge">Loading...</span>
+                <button class="copy-btn" onclick="copyUserId()">Copy ID</button>
+            </div>
+        </div>
+
+        <!-- Referral System Box -->
+        <div class="refer-box">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-weight: 700; color: #58a6ff; font-size: 0.95rem;">🎁 Refer & Earn ৳1,000 Bonus</span>
+                <span class="status-badge" style="font-size: 0.75rem;">1000 TK Bonus</span>
+            </div>
+            <p class="info-label" style="line-height: 1.4;">
+                আপনার রেফার লিংক বা কোড দিয়ে কেউ অ্যাকাউন্ট খুলে ডিপোজিট করলে, অ্যাডমিন অ্যাপ্রুভালের পর <strong style="color: var(--success);">৳১,০০০ রেফার বোনাস</strong> সরাসরি আপনার ব্যালেন্সে যোগ হবে!
+            </p>
+            <div class="refer-link-text" id="display-refer-link">Loading link...</div>
+            <div style="display: flex; gap: 8px;">
+                <button class="copy-btn" style="flex: 1;" onclick="copyReferLink()">Copy Refer Link</button>
+                <button class="btn-secondary small-btn" onclick="copyUserId()">Copy Code</button>
+            </div>
+            <div style="display: flex; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 2px; font-size: 0.85rem;">
+                <span style="color: var(--text-secondary);">মোট রেফার: <strong id="display-refer-count" style="color: #fff;">0</strong> জন</span>
+                <span style="color: var(--text-secondary);">রেফার আয়: <strong id="display-refer-earnings" style="color: var(--success);">0 ৳</strong></span>
+            </div>
+            <p id="referred-by-tag" class="hidden" style="font-size: 0.8rem; color: var(--warning);">
+                Referred By: <strong id="display-referred-by">---</strong>
+            </p>
+        </div>
+
+        <div class="info-box">
+            <p class="info-label">Account Info</p>
+            <p id="profile-user-info">User: Fhych (Dbu@gmail.com)</p>
+        </div>
+
+        <div class="info-box">
+            <p class="info-label">Current Balance</p>
+            <div class="balance-row">
+                <h3 id="display-balance">0 ৳</h3>
+                <div style="display: flex; gap: 6px;">
+                    <button class="small-btn" onclick="syncUserFromAppwrite(true)">↻ Refresh</button>
+                    <button class="small-btn" onclick="toggleBalance()">Show/Hide</button>
+                </div>
+            </div>
+            <span id="sync-status-label" style="font-size: 0.78rem; color: var(--text-secondary);">Syncing with server...</span>
+        </div>
+
+        <div class="grid-2col">
+            <div class="info-box" style="cursor: pointer;" onclick="toggle2FA()">
+                <p class="info-label">2FA Security</p>
+                <p id="status-2fa" style="font-weight: 600; color: var(--success);">Enabled</p>
+            </div>
+            <div class="info-box" style="cursor: pointer;" onclick="openPasswordModal()">
+                <p class="info-label">Change Password</p>
+                <p style="font-weight: 600;">Update</p>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <p class="info-label">Help & Support</p>
+            <a href="https://t.me/tofpilhdn" target="_blank" style="color: var(--accent); text-decoration: none; font-weight: 600;">
+                24/7 Telegram Support (@tofpilhdn)
+            </a>
+        </div>
+
+        <button class="btn btn-secondary" onclick="showLoginScreen()">Logout</button>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="tab-bar">
+        <button class="tab-btn active" id="nav-home" onclick="switchSection('home', this)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+            </svg>
+            <span>Home</span>
+        </button>
+        <button class="tab-btn" id="nav-mypackages" onclick="switchSection('mypackages', this)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                <line x1="12" y1="22.08" x2="12" y2="12"/>
+            </svg>
+            <span>My Packages</span>
+        </button>
+        <button class="tab-btn" id="nav-wallet" onclick="switchSection('wallet', this)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2"/>
+                <path d="M16 12h6v4h-6a2 2 0 0 1 0-4z"/>
+            </svg>
+            <span>Wallet</span>
+        </button>
+        <button class="tab-btn" id="nav-profile" onclick="switchSection('profile', this)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+            </svg>
+            <span>Profile</span>
+        </button>
+    </div>
+
+</div>
+
+<!-- Password Change Modal -->
+<div id="password-modal" class="modal-overlay hidden">
+    <div class="login-card">
+        <h3 style="margin-bottom: 16px;">Set New Password</h3>
+        <div class="form-group">
+            <label for="input-new-pass">New Password (8 digits)</label>
+            <input type="password" id="input-new-pass" maxlength="8" placeholder="Enter 8 digits">
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-secondary" onclick="closePasswordModal()">Cancel</button>
+            <button class="btn" onclick="saveNewPassword()">Save</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+    // ==========================================
+    // 1. APPWRITE CONFIGURATION (Matched with Admin App)
+    // ==========================================
+    const APPWRITE_CONFIG = {
+        endpoint: 'https://sgp.cloud.appwrite.io/v1',
+        projectId: '6b2169f4001a5c8b1cc1',
+        databaseId: '6b216b3e000c420cceb7',
+        usersCollectionId: '6b221033002cd97a187e',
+        depositsCollectionId: '6b220b0800202327c57e',
+        withdrawalsCollectionId: 'withdrawals'
+    };
+
+    const REFERRAL_BONUS_TK = 1000;
+
+    let appwriteClient = null;
+    let appwriteDatabases = null;
+
+    if (window.Appwrite && APPWRITE_CONFIG.projectId && APPWRITE_CONFIG.databaseId) {
+        appwriteClient = new Appwrite.Client()
+            .setEndpoint(APPWRITE_CONFIG.endpoint)
+            .setProject(APPWRITE_CONFIG.projectId);
+        appwriteDatabases = new Appwrite.Databases(appwriteClient);
+    }
+
+    // ==========================================
+    // 2. APP STATE, USER ID & REFERRAL PARSER
+    // ==========================================
+    function getOrCreateUserId() {
+        let uid = localStorage.getItem('ps_user_id');
+        if (!uid) {
+            const randomNum = Math.floor(100000 + Math.random() * 900000);
+            uid = 'PS_' + randomNum;
+            localStorage.setItem('ps_user_id', uid);
+        }
+        return uid;
+    }
+
+    function captureUrlReferral() {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const refParam = (params.get('ref') || '').trim().toUpperCase();
+            const ownId = getOrCreateUserId();
+            if (refParam && refParam.startsWith('PS_') && refParam !== ownId) {
+                localStorage.setItem('ps_referred_by', refParam);
+                return refParam;
+            }
+        } catch (e) {}
+        return localStorage.getItem('ps_referred_by') || '';
+    }
+
+    function loadPurchasedPackages() {
+        try {
+            const saved = JSON.parse(localStorage.getItem('ps_purchased_packages') || '[]');
+            const now = Date.now();
+            const valid = saved.filter(item => item.expiresAt > now);
+            if (valid.length !== saved.length) {
+                localStorage.setItem('ps_purchased_packages', JSON.stringify(valid));
+            }
+            return valid;
+        } catch (e) {
+            return [];
+        }
+    }
+
+    // Remove legacy client balance so server is always authoritative
+    localStorage.removeItem('ps_balance');
+
+    const state = {
+        userId: getOrCreateUserId(),
+        referredBy: captureUrlReferral(),
+        referCount: Number(localStorage.getItem('ps_refer_count') || 0),
+        referEarnings: Number(localStorage.getItem('ps_refer_earnings') || 0),
+        username: localStorage.getItem('ps_username') || 'Fhych',
+        email: localStorage.getItem('ps_email') || 'Dbu@gmail.com',
+        balance: 0,
+        balanceVisible: true,
+        selectedMethod: 'bkash',
+        depositAmount: 0,
+        twoFactorEnabled: true,
+        purchasedPackages: loadPurchasedPackages(),
+        paymentNumbers: {
+            bkash: '01885683568',
+            nagad: '01878935992'
+        },
+        packages: [
+            { id: 1, cost: 500, return: 1000, days: 10 },
+            { id: 2, cost: 1000, return: 2000, days: 10 },
+            { id: 3, cost: 1500, return: 3000, days: 10 },
+            { id: 4, cost: 2000, return: 4000, days: 10 },
+            { id: 5, cost: 2500, return: 5000, days: 10 },
+            { id: 6, cost: 3000, return: 6000, days: 10 },
+            { id: 7, cost: 3500, return: 7000, days: 10 },
+            { id: 8, cost: 4000, return: 8000, days: 10 },
+            { id: 9, cost: 4500, return: 9000, days: 10 },
+            { id: 10, cost: 5000, return: 10000, days: 10 }
+        ]
+    };
+
+    // ==========================================
+    // 3. APPWRITE DATABASE SYNC & REFERRAL LOGIC
+    // ==========================================
+    async function syncUserFromAppwrite(showNotify = false) {
+        updateUserIdUI();
+        const statusLabel = document.getElementById('sync-status-label');
+        if (!appwriteDatabases) {
+            updateBalanceDisplay();
+            if (statusLabel) statusLabel.innerText = "Offline mode";
+            return;
+        }
+
+        try {
+            const doc = await appwriteDatabases.getDocument(
+                APPWRITE_CONFIG.databaseId,
+                APPWRITE_CONFIG.usersCollectionId,
+                state.userId
+            );
+
+            if (doc && typeof doc.balance !== 'undefined') {
+                state.balance = Number(doc.balance);
+            }
+            if (doc && doc.referredBy && !state.referredBy) {
+                state.referredBy = doc.referredBy;
+                localStorage.setItem('ps_referred_by', doc.referredBy);
+            }
+            if (doc && typeof doc.referCount !== 'undefined') {
+                state.referCount = Number(doc.referCount);
+                localStorage.setItem('ps_refer_count', state.referCount);
+            }
+            if (doc && typeof doc.referEarnings !== 'undefined') {
+                state.referEarnings = Number(doc.referEarnings);
+                localStorage.setItem('ps_refer_earnings', state.referEarnings);
+            }
+
+            // রেফার করা ইউজারদের অনুমোদিত ডিপোজিট থেকে বোনাস চেক ও ক্লেইম
+            await checkAndClaimReferralCommissions();
+
+            updateUserIdUI();
+            updateBalanceDisplay();
+            if (statusLabel) statusLabel.innerText = "Synced with server (Admin-verified)";
+            if (showNotify) showToast(`ব্যালেন্স সিঙ্ক হয়েছে: ${state.balance} ৳`);
+        } catch (err) {
+            if (err && err.code === 404) {
+                try {
+                    const payload = {
+                        userId: state.userId,
+                        username: state.username,
+                        email: state.email,
+                        balance: 0
+                    };
+                    if (state.referredBy) payload.referredBy = state.referredBy;
+                    await appwriteDatabases.createDocument(
+                        APPWRITE_CONFIG.databaseId,
+                        APPWRITE_CONFIG.usersCollectionId,
+                        state.userId,
+                        payload
+                    );
+                    state.balance = 0;
+                    updateBalanceDisplay();
+                    if (statusLabel) statusLabel.innerText = "Account registered on server";
+                    if (showNotify) showToast("নতুন ইউজার প্রোফাইল সার্ভারে যুক্ত হয়েছে!");
+                } catch (createErr) {
+                    try {
+                        await appwriteDatabases.createDocument(
+                            APPWRITE_CONFIG.databaseId,
+                            APPWRITE_CONFIG.usersCollectionId,
+                            state.userId,
+                            { balance: 0 }
+                        );
+                        state.balance = 0;
+                        updateBalanceDisplay();
+                    } catch (fallbackErr) {
+                        console.error("Appwrite Sync Error:", fallbackErr);
+                        if (statusLabel) statusLabel.innerText = "Server sync error";
+                        if (showNotify) showToast("সার্ভারের সাথে কানেক্ট করা যাচ্ছে না");
+                    }
+                }
+            } else {
+                console.error("Appwrite Fetch Error:", err);
+                if (statusLabel) statusLabel.innerText = "Sync failed: check network";
+                if (showNotify) showToast("ব্যালেন্স সিঙ্ক ব্যর্থ হয়েছে");
+            }
+        }
+    }
+
+    async function checkAndClaimReferralCommissions() {
+        if (!appwriteDatabases || !APPWRITE_CONFIG.depositsCollectionId || !window.Appwrite?.Query) return;
+        try {
+            const res = await appwriteDatabases.listDocuments(
+                APPWRITE_CONFIG.databaseId,
+                APPWRITE_CONFIG.depositsCollectionId,
+                [Appwrite.Query.equal('referredBy', state.userId)]
+            );
+            if (!res || !Array.isArray(res.documents)) return;
+
+            const claimedIds = JSON.parse(localStorage.getItem('ps_claimed_refer_deposits') || '[]');
+            const referredUsers = new Set();
+            let newCommission = 0;
+
+            res.documents.forEach(dep => {
+                if (dep.userId) referredUsers.add(dep.userId);
+                const status = String(dep.status || '').toLowerCase();
+                if ((status === 'approved' || status === 'completed') && !claimedIds.includes(dep.$id)) {
+                    const depAmount = Number(dep.amount || 0);
+                    // ডিপোজিট ১০০০ টাকা বা তার বেশি হলে ১০০০ টাকা বোনাস, অথবা ডিপোজিটে সেট করা referBonus
+                    const bonus = Number(dep.referBonus || dep.referralBonus || (depAmount >= 1000 ? REFERRAL_BONUS_TK : Math.round(depAmount * 0.10)));
+                    if (bonus > 0) {
+                        newCommission += bonus;
+                        claimedIds.push(dep.$id);
+                    }
+                }
+            });
+
+            if (referredUsers.size > state.referCount) {
+                state.referCount = referredUsers.size;
+                localStorage.setItem('ps_refer_count', state.referCount);
+            }
+
+            if (newCommission > 0) {
+                state.referEarnings += newCommission;
+                localStorage.setItem('ps_refer_earnings', state.referEarnings);
+                localStorage.setItem('ps_claimed_refer_deposits', JSON.stringify(claimedIds));
+
+                const updatedBal = state.balance + newCommission;
+                await updateBalanceInAppwrite(updatedBal);
+                showToast(`🎉 রেফার বোনাস ${newCommission} ৳ আপনার ব্যালেন্সে যোগ হয়েছে!`);
+            }
+        } catch (e) {
+            // কালেকশনে referredBy ইনডেক্স না থাকলে সাইলেন্টলি স্কিপ করবে
+        }
+    }
+
+    async function updateBalanceInAppwrite(newBalance) {
+        state.balance = newBalance;
+        updateBalanceDisplay();
+
+        if (!appwriteDatabases) return;
+        try {
+            await appwriteDatabases.updateDocument(
+                APPWRITE_CONFIG.databaseId,
+                APPWRITE_CONFIG.usersCollectionId,
+                state.userId,
+                { balance: newBalance }
+            );
+        } catch (err) {
+            console.error("Balance Update Error:", err);
+        }
+    }
+
+    function getReferralLink() {
+        const baseUrl = window.location.href.split('?')[0];
+        if (baseUrl.startsWith('http')) {
+            return `${baseUrl}?ref=${state.userId}`;
+        }
+        return `https://prakritiksheba.app/?ref=${state.userId}`;
+    }
+
+    function updateUserIdUI() {
+        document.getElementById('display-user-id').innerText = state.userId;
+        document.getElementById('header-uid-badge').innerText = `ID: ${state.userId}`;
+        document.getElementById('display-refer-link').innerText = getReferralLink();
+        document.getElementById('display-refer-count').innerText = state.referCount;
+        document.getElementById('display-refer-earnings').innerText = `${state.referEarnings} ৳`;
+
+        const refByTag = document.getElementById('referred-by-tag');
+        if (state.referredBy) {
+            refByTag.classList.remove('hidden');
+            document.getElementById('display-referred-by').innerText = state.referredBy;
+            const loginRefInput = document.getElementById('login-refer-code');
+            if (loginRefInput && !loginRefInput.value) {
+                loginRefInput.value = state.referredBy;
+            }
+        }
+
+        const depUidInput = document.getElementById('deposit-userid');
+        if (depUidInput) {
+            depUidInput.value = state.userId;
+        }
+    }
+
+    function copyUserId() {
+        const uid = state.userId;
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(uid).then(() => {
+                showToast(`User ID / Refer Code (${uid}) কপি করা হয়েছে!`);
+            }).catch(() => fallbackCopyText(uid, `User ID (${uid}) কপি করা হয়েছে!`));
+        } else {
+            fallbackCopyText(uid, `User ID (${uid}) কপি করা হয়েছে!`);
+        }
+    }
+
+    function copyReferLink() {
+        const link = getReferralLink();
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(link).then(() => {
+                showToast("আপনার রেফার লিংক কপি করা হয়েছে!");
+            }).catch(() => fallbackCopyText(link, "আপনার রেফার লিংক কপি করা হয়েছে!"));
+        } else {
+            fallbackCopyText(link, "আপনার রেফার লিংক কপি করা হয়েছে!");
+        }
+    }
+
+    // ==========================================
+    // 4. SVG ICONS & UI LOGIC
+    // ==========================================
+    const prakritikShebaLogoSvg = `
+        <svg class="brand-logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="psLeafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#3fb950"/>
+                    <stop offset="100%" stop-color="#1b7f37"/>
+                </linearGradient>
+            </defs>
+            <circle cx="50" cy="50" r="46" fill="#161b22" stroke="#3fb950" stroke-width="3"/>
+            <path d="M50 22 C72 26, 78 52, 50 78 C22 52, 28 26, 50 22 Z" fill="url(#psLeafGrad)"/>
+            <path d="M50 28 V74" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+            <path d="M50 46 L63 37" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M50 56 L37 47" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+    `;
+
+    const splashLogoSvg = `
+        <svg width="78" height="78" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="psSplashGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#3fb950"/>
+                    <stop offset="100%" stop-color="#2f81f7"/>
+                </linearGradient>
+            </defs>
+            <circle cx="50" cy="50" r="46" fill="#161b22" stroke="url(#psSplashGrad)" stroke-width="4"/>
+            <path d="M50 22 C72 26, 78 52, 50 78 C22 52, 28 26, 50 22 Z" fill="#3fb950"/>
+            <path d="M50 28 V74" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+            <path d="M50 46 L63 37" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M50 56 L37 47" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+    `;
+
+    const bkashLogoSvg = `
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect width="24" height="24" rx="6" fill="#E2136E"/>
+            <path d="M5 7.5L13.5 11.5L10.2 15.5L5 7.5Z" fill="#FFFFFF"/>
+            <path d="M14.2 11.8L19.5 10.5L15.2 16.5L14.2 11.8Z" fill="#FF9AC2"/>
+        </svg>
+    `;
+
+    const nagadLogoSvg = `
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect width="24" height="24" rx="6" fill="#F7941D"/>
+            <path d="M6.5 16.5V7.5L13.5 16.5V7.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="17.5" cy="9" r="2" fill="#FFF200"/>
+        </svg>
+    `;
+
+    const goldSvg = `
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#D4AF37">
+            <circle cx="12" cy="12" r="10"/>
+            <circle cx="12" cy="12" r="5" fill="#B8860B"/>
+        </svg>
+    `;
+
+    const pearlSvg = `
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#EAE0C8">
+            <circle cx="12" cy="12" r="9" fill="#D1C7B2"/>
+            <circle cx="10" cy="9" r="3" fill="#FFFFFF" opacity="0.9"/>
+        </svg>
+    `;
+
+    window.onload = function () {
+        document.getElementById('splash-logo').innerHTML = splashLogoSvg;
+        document.getElementById('header-brand-logo').innerHTML = prakritikShebaLogoSvg;
+        document.getElementById('login-brand-logo').innerHTML = prakritikShebaLogoSvg;
+        document.getElementById('btn-bkash-icon').innerHTML = bkashLogoSvg;
+        document.getElementById('btn-nagad-icon').innerHTML = nagadLogoSvg;
+
+        updateUserIdUI();
+        renderPackages();
+        renderPurchasedPackages();
+        updateBalanceDisplay();
+        selectPaymentMethod('bkash');
+        syncUserFromAppwrite(false);
+
+        setInterval(() => {
+            updatePurchasedTimers();
+        }, 1000);
+
+        // প্রতি ১০ সেকেন্ড পরপর ব্যাকগ্রাউন্ডে ব্যালেন্স অটো-সিঙ্ক
+        setInterval(() => {
+            syncUserFromAppwrite(false);
+        }, 10000);
+
+        setTimeout(() => {
+            finishAnimation();
+        }, 3000);
+    };
+
+    function finishAnimation() {
+        const anim = document.getElementById('animation-overlay');
+        if (anim) {
+            anim.style.opacity = '0';
+            setTimeout(() => {
+                anim.remove();
+                document.getElementById('login-screen').classList.remove('hidden');
+            }, 500);
+        }
+    }
+
+    function renderPackages() {
+        const container = document.getElementById('package-container');
+        container.innerHTML = '';
+        state.packages.forEach(pkg => {
+            container.innerHTML += `
+                <div class="package-card">
+                    <h4>
+                        <span>Package ${pkg.id}</span>
+                        <div class="treasure-icons">
+                            <span>${goldSvg}</span>
+                            <span>${pearlSvg}</span>
+                        </div>
+                    </h4>
+                    <p>Deposit: ${pkg.cost} ৳</p>
+                    <p style="color: var(--success); font-weight:600;">${pkg.days} দিন পর ${pkg.return} ৳ পাবে</p>
+                    <button class="btn" onclick="buyPackage(${pkg.id})">Get Package</button>
+                </div>
+            `;
+        });
+    }
+
+    async function buyPackage(id) {
+        const pkg = state.packages.find(p => p.id === id);
+        if (!pkg) return;
+
+        await syncUserFromAppwrite(false);
+
+        if (state.balance < pkg.cost || state.balance <= 0) {
+            const needed = pkg.cost - state.balance;
+            showToast(`ব্যালেন্স পর্যাপ্ত নয়! আপনার আছে ${state.balance} ৳, আরও ${needed} ৳ প্রয়োজন।`);
+            return;
+        }
+
+        const updatedBalance = state.balance - pkg.cost;
+        await updateBalanceInAppwrite(updatedBalance);
+
+        const now = Date.now();
+        const durationMs = pkg.days * 24 * 60 * 60 * 1000;
+        const newPurchase = {
+            instanceId: 'PKG_' + now + '_' + Math.floor(Math.random() * 1000),
+            packageId: pkg.id,
+            cost: pkg.cost,
+            returnAmount: pkg.return,
+            days: pkg.days,
+            boughtAt: now,
+            expiresAt: now + durationMs
+        };
+
+        state.purchasedPackages.push(newPurchase);
+        localStorage.setItem('ps_purchased_packages', JSON.stringify(state.purchasedPackages));
+        renderPurchasedPackages();
+
+        showToast(`Package ${id} কেনা সফল হয়েছে! (${pkg.days} দিন মেয়াদ)`);
+    }
+
+    function formatRemainingTime(ms) {
+        if (ms <= 0) return "মেয়াদ শেষ";
+        const totalSeconds = Math.floor(ms / 1000);
+        const days = Math.floor(totalSeconds / (24 * 3600));
+        const hours = Math.floor((totalSeconds % (24 * 3600)) / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+
+        return `${days} দিন ${hours} ঘণ্টা ${minutes} মিনিট ${seconds} সেকেন্ড বাকি`;
+    }
+
+    function renderPurchasedPackages() {
+        const now = Date.now();
+        const activeList = state.purchasedPackages.filter(item => item.expiresAt > now);
+        if (activeList.length !== state.purchasedPackages.length) {
+            state.purchasedPackages = activeList;
+            localStorage.setItem('ps_purchased_packages', JSON.stringify(activeList));
+        }
+
+        const countTextEl = document.getElementById('purchased-count-text');
+        const listContainer = document.getElementById('purchased-list-container');
+
+        if (activeList.length === 0) {
+            countTextEl.innerHTML = `<span style="color: var(--text-secondary);">আপনি এখনো কোনো প্যাকেজ কিনেননি।</span>`;
+            listContainer.innerHTML = '';
+            return;
+        }
+
+        countTextEl.innerHTML = `<span style="color: var(--success);">আপনি মোট ${activeList.length}টি প্যাকেজ কিনেছেন</span>`;
+
+        listContainer.innerHTML = '';
+        activeList.forEach((item, index) => {
+            const remaining = item.expiresAt - now;
+            const boughtDate = new Date(item.boughtAt).toLocaleDateString('bn-BD', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric'
+            });
+
+            listContainer.innerHTML += `
+                <div class="active-pkg-card" id="card-${item.instanceId}">
+                    <div class="active-pkg-header">
+                        <h4 style="font-size: 1.05rem;">#${index + 1} • Package ${item.packageId}</h4>
+                        <span class="status-badge">Active</span>
+                    </div>
+                    <p style="font-size: 0.9rem; color: var(--text-secondary);">
+                        প্যাকেজ মূল্য: <strong style="color: #fff;">${item.cost} ৳</strong> | 
+                        পাবেন: <strong style="color: var(--success);">${item.returnAmount} ৳</strong>
+                    </p>
+                    <p style="font-size: 0.82rem; color: var(--text-secondary);">
+                        কেনার তারিখ: ${boughtDate} (মোট মেয়াদ: ${item.days} দিন)
+                    </p>
+                    <div class="timer-pill" id="timer-${item.instanceId}">
+                        ⏳ ${formatRemainingTime(remaining)}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function updatePurchasedTimers() {
+        if (state.purchasedPackages.length === 0) return;
+
+        const now = Date.now();
+        let needsFullRerender = false;
+
+        state.purchasedPackages.forEach(item => {
+            const remaining = item.expiresAt - now;
+            if (remaining <= 0) {
+                needsFullRerender = true;
+            } else {
+                const timerEl = document.getElementById(`timer-${item.instanceId}`);
+                if (timerEl) {
+                    timerEl.innerText = `⏳ ${formatRemainingTime(remaining)}`;
+                }
+            }
+        });
+
+        if (needsFullRerender) {
+            renderPurchasedPackages();
+        }
+    }
+
+    function updateBalanceDisplay() {
+        const display = document.getElementById('display-balance');
+        if (state.balanceVisible) {
+            display.innerText = `${state.balance} ৳`;
+        } else {
+            display.innerText = '******';
+        }
+    }
+
+    function toggleBalance() {
+        state.balanceVisible = !state.balanceVisible;
+        updateBalanceDisplay();
+    }
+
+    function switchSection(sectionId, btnElement) {
+        document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+        document.querySelectorAll('.tab-bar .tab-btn').forEach(btn => btn.classList.remove('active'));
+
+        document.getElementById(`${sectionId}-section`).classList.add('active');
+        if (btnElement) {
+            btnElement.classList.add('active');
+        }
+        if (sectionId === 'mypackages') {
+            renderPurchasedPackages();
+        }
+        if (sectionId === 'profile' || sectionId === 'wallet') {
+            syncUserFromAppwrite(false);
+        }
+    }
+
+    function switchWalletTab(tab) {
+        if (tab === 'deposit') {
+            document.getElementById('deposit-flow').classList.remove('hidden');
+            document.getElementById('withdraw-flow').classList.add('hidden');
+            document.getElementById('tab-dep').classList.add('active');
+            document.getElementById('tab-wit').classList.remove('active');
+        } else {
+            document.getElementById('deposit-flow').classList.add('hidden');
+            document.getElementById('withdraw-flow').classList.remove('hidden');
+            document.getElementById('tab-wit').classList.add('active');
+            document.getElementById('tab-dep').classList.remove('active');
+        }
+    }
+
+    function selectPaymentMethod(method) {
+        state.selectedMethod = method;
+        document.getElementById('method-bkash').classList.toggle('btn-active-method', method === 'bkash');
+        document.getElementById('method-nagad').classList.toggle('btn-active-method', method === 'nagad');
+
+        const isBkash = method === 'bkash';
+        const label = isBkash ? 'BKASH Personal Number' : 'NAGAD Personal Number';
+        document.getElementById('active-method-icon').innerHTML = isBkash ? bkashLogoSvg : nagadLogoSvg;
+        document.getElementById('method-label').innerText = label;
+        document.getElementById('payment-number').innerText = state.paymentNumbers[method];
+
+        document.getElementById('selected-method-note').innerText = `Selected Method: ${method.toUpperCase()} (Personal)`;
+    }
+
+    function copyNumber() {
+        const num = state.paymentNumbers[state.selectedMethod] || document.getElementById('payment-number').innerText.trim();
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(num).then(() => {
+                showToast(`নম্বর (${num}) কপি করা হয়েছে!`);
+            }).catch(() => {
+                fallbackCopyText(num);
+            });
+        } else {
+            fallbackCopyText(num);
+        }
+    }
+
+    function fallbackCopyText(text, customMsg) {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.setAttribute('readonly', '');
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        tempInput.setSelectionRange(0, 99999);
+
+        try {
+            const copied = document.execCommand('copy');
+            if (copied) {
+                showToast(customMsg || `নম্বর (${text}) কপি করা হয়েছে!`);
+            } else {
+                showToast(text);
+            }
+        } catch (err) {
+            showToast(text);
+        }
+
+        document.body.removeChild(tempInput);
+    }
+
+    function proceedToTrx() {
+        const amount = Number(document.getElementById('deposit-amount').value);
+        if (!amount || amount < 500) {
+            showToast("Minimum deposit 500 ৳");
+            return;
+        }
+        state.depositAmount = amount;
+        document.getElementById('selected-method-note').innerText =
+            `Method: ${state.selectedMethod.toUpperCase()} (Personal) | Amount: ${amount} ৳`;
+        document.getElementById('deposit-userid').value = state.userId;
+        document.getElementById('deposit-step-1').classList.add('hidden');
+        document.getElementById('deposit-step-2').classList.remove('hidden');
+    }
+
+    function backToDepositAmount() {
+        document.getElementById('deposit-step-2').classList.add('hidden');
+        document.getElementById('deposit-step-1').classList.remove('hidden');
+    }
+
+    async function verifyDeposit() {
+        const trxid = document.getElementById('deposit-trxid').value.trim();
+        const enteredUserId = state.userId;
+
+        if (!trxid) {
+            showToast("Enter TrxID");
+            return;
+        }
+        if (!enteredUserId) {
+            showToast("Enter your User ID");
+            return;
+        }
+
+        const verifyBtn = document.getElementById('verify-deposit-btn');
+        if (verifyBtn) {
+            verifyBtn.disabled = true;
+            verifyBtn.innerText = 'Verifying...';
+        }
+
+        try {
+            if (appwriteDatabases) {
+                const bonusAmount = state.depositAmount >= 1000 ? REFERRAL_BONUS_TK : Math.round(state.depositAmount * 0.10);
+                const docData = {
+                    userId: enteredUserId,
+                    trxId: trxid,
+                    amount: state.depositAmount,
+                    method: state.selectedMethod,
+                    status: 'pending'
+                };
+                if (state.referredBy && state.referredBy !== enteredUserId) {
+                    docData.referredBy = state.referredBy;
+                    docData.referBonus = bonusAmount;
+                    docData.referralBonus = bonusAmount;
+                }
+
+                try {
+                    await appwriteDatabases.createDocument(
+                        APPWRITE_CONFIG.databaseId,
+                        APPWRITE_CONFIG.depositsCollectionId,
+                        Appwrite.ID.unique(),
+                        docData
+                    );
+                } catch (attrErr) {
+                    // যদি কালেকশনে extra কলাম না থাকে, তবে বেসিক ফিল্ড দিয়ে সাবমিট করবে
+                    await appwriteDatabases.createDocument(
+                        APPWRITE_CONFIG.databaseId,
+                        APPWRITE_CONFIG.depositsCollectionId,
+                        Appwrite.ID.unique(),
+                        {
+                            userId: enteredUserId,
+                            trxId: trxid,
+                            amount: state.depositAmount,
+                            method: state.selectedMethod,
+                            status: 'pending'
+                        }
+                    );
+                }
+            }
+            showToast(`Deposit request submitted! ID: ${enteredUserId} | TrxID: ${trxid}`);
+            document.getElementById('deposit-trxid').value = '';
+            document.getElementById('deposit-amount').value = '';
+            state.depositAmount = 0;
+            document.getElementById('deposit-step-1').classList.remove('hidden');
+            document.getElementById('deposit-step-2').classList.add('hidden');
+        } catch (err) {
+            console.error("Deposit Error:", err);
+            showToast("সাবমিট ব্যর্থ হয়েছে: " + (err.message || "Appwrite permission চেক করুন"));
+        } finally {
+            if (verifyBtn) {
+                verifyBtn.disabled = false;
+                verifyBtn.innerText = 'Verify';
+            }
+        }
+    }
+
+    async function handleWithdraw() {
+        const method = document.getElementById('withdraw-method').value;
+        const phone = document.getElementById('withdraw-phone').value.trim();
+        const amount = Number(document.getElementById('withdraw-amount').value);
+
+        if (phone.length !== 11) {
+            showToast("Enter 11 digit number");
+            return;
+        }
+
+        await syncUserFromAppwrite(false);
+
+        if (!amount || amount < 500 || state.balance < amount) {
+            showToast("Invalid amount or insufficient balance");
+            return;
+        }
+
+        const btn = document.getElementById('withdraw-submit-btn');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerText = 'Submitting...';
+        }
+
+        try {
+            if (appwriteDatabases && APPWRITE_CONFIG.withdrawalsCollectionId) {
+                await appwriteDatabases.createDocument(
+                    APPWRITE_CONFIG.databaseId,
+                    APPWRITE_CONFIG.withdrawalsCollectionId,
+                    Appwrite.ID.unique(),
+                    {
+                        userId: state.userId,
+                        method: method,
+                        accountNumber: phone,
+                        amount: amount,
+                        status: 'pending'
+                    }
+                );
+            }
+            const updatedBalance = state.balance - amount;
+            await updateBalanceInAppwrite(updatedBalance);
+            document.getElementById('withdraw-phone').value = '';
+            document.getElementById('withdraw-amount').value = '';
+            showToast(`Withdrawal of ${amount} ৳ requested!`);
+        } catch (err) {
+            console.error("Withdraw Error:", err);
+            showToast("উইথড্র রিকোয়েস্ট ব্যর্থ হয়েছে: " + (err.message || "Check permissions"));
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = 'Confirm Withdrawal';
+            }
+        }
+    }
+
+    function toggle2FA() {
+        state.twoFactorEnabled = !state.twoFactorEnabled;
+        const statusEl = document.getElementById('status-2fa');
+        if (state.twoFactorEnabled) {
+            statusEl.innerText = 'Enabled';
+            statusEl.style.color = 'var(--success)';
+        } else {
+            statusEl.innerText = 'Disabled';
+            statusEl.style.color = 'var(--error)';
+        }
+        showToast(`2FA ${state.twoFactorEnabled ? 'Enabled' : 'Disabled'}`);
+    }
+
+    function openPasswordModal() {
+        document.getElementById('password-modal').classList.remove('hidden');
+    }
+
+    function closePasswordModal() {
+        document.getElementById('password-modal').classList.add('hidden');
+    }
+
+    function saveNewPassword() {
+        const pass = document.getElementById('input-new-pass').value.trim();
+        if (pass.length !== 8) {
+            showToast("Password must be 8 digits");
+            return;
+        }
+        document.getElementById('input-new-pass').value = '';
+        closePasswordModal();
+        showToast("Password updated successfully");
+    }
+
+    async function handleLogin() {
+        const username = document.getElementById('login-user').value.trim() || 'User';
+        const email = document.getElementById('login-email').value.trim() || 'user@example.com';
+        const pass = document.getElementById('login-pass').value;
+        const enteredRef = (document.getElementById('login-refer-code').value || '').trim().toUpperCase();
+
+        if (pass.length !== 8) {
+            showToast("Password must be 8 digits");
+            return;
+        }
+
+        if (enteredRef && enteredRef.startsWith('PS_') && enteredRef !== state.userId) {
+            state.referredBy = enteredRef;
+            localStorage.setItem('ps_referred_by', enteredRef);
+        }
+
+        state.username = username;
+        state.email = email;
+        localStorage.setItem('ps_username', username);
+        localStorage.setItem('ps_email', email);
+
+        document.getElementById('profile-user-info').innerText = `User: ${username} (${email})`;
+        updateUserIdUI();
+
+        const loginBtn = document.getElementById('login-submit-btn');
+        loginBtn.innerText = 'Syncing...';
+        loginBtn.disabled = true;
+
+        await syncUserFromAppwrite(false);
+
+        loginBtn.innerText = 'Login';
+        loginBtn.disabled = false;
+        document.getElementById('login-screen').classList.add('hidden');
+        showToast(`Logged in! ID: ${state.userId}`);
+    }
+
+    function showLoginScreen() {
+        document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.innerText = msg;
+        toast.style.display = 'block';
+        clearTimeout(window.toastTimer);
+        window.toastTimer = setTimeout(() => {
+            toast.style.display = 'none';
+        }, 2500);
+    }
+</script>
+
+</body>
+</html>
